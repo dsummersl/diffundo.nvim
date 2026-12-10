@@ -1,10 +1,11 @@
 local facade = require("diffundo.api")
 local diffundo = require("diffundo")
 local fakevim = require("spec.fakevim")
+local helpers = require("spec.helpers")
 local pane = require("diffundo.pane")
-local restore = require("diffundo.restore")
-local split = require("diffundo.split")
 local config = require("diffundo.config")
+
+local show = helpers.show
 
 ---@param t table
 ---@return integer
@@ -14,16 +15,6 @@ local function count(t)
     n = n + 1
   end
   return n
-end
-
----@param vim table
----@param seq integer
-local function show(vim, seq)
-  split.open()
-  restore.within_source(function()
-    vim.cmd("silent undo " .. seq)
-    split.place(vim.api.nvim_buf_get_lines(0, 0, -1, false), seq)
-  end)
 end
 
 local pristine = {

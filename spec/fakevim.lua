@@ -174,6 +174,20 @@ local function sync_source(self)
 end
 
 ---@param self table
+---@param name "earlier"|"later"
+---@return fun(rest: string)
+local function step_command(self, name)
+  return function(rest)
+    local count = (rest == "" and "1" or rest):match("^(%d+)[smhdf]?$")
+    if count == nil then
+      error("Vim(" .. name .. "):E475: Invalid argument: " .. rest, 0)
+    end
+    self.history[name](self.history, tonumber(count))
+    sync_source(self)
+  end
+end
+
+---@param self table
 ---@return table
 local function commands(self)
   return {
@@ -181,22 +195,8 @@ local function commands(self)
       self.history:undo(tonumber(rest))
       sync_source(self)
     end,
-    earlier = function(rest)
-      local count = (rest == "" and "1" or rest):match("^(%d+)[smhdf]?$")
-      if count == nil then
-        error("Vim(earlier):E475: Invalid argument: " .. rest, 0)
-      end
-      self.history:earlier(tonumber(count))
-      sync_source(self)
-    end,
-    later = function(rest)
-      local count = (rest == "" and "1" or rest):match("^(%d+)[smhdf]?$")
-      if count == nil then
-        error("Vim(later):E475: Invalid argument: " .. rest, 0)
-      end
-      self.history:later(tonumber(count))
-      sync_source(self)
-    end,
+    earlier = step_command(self, "earlier"),
+    later = step_command(self, "later"),
     diffupdate = function() end,
     diffthis = function()
       local options = self.windows[self.current_win].options
@@ -648,6 +648,17 @@ end
 ---@return string[]
 function Fake:pane_lines()
   return self.buffers[self.windows[self.t.diffundo_pane_win].buf].lines
+end
+
+---@return integer
+function Fake:undo_count()
+  local count = 0
+  for _, command in ipairs(self.commands) do
+    if command:match("^silent undo ") then
+      count = count + 1
+    end
+  end
+  return count
 end
 
 ---@return string

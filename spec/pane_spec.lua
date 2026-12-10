@@ -1,34 +1,13 @@
 local cache = require("diffundo.cache")
 local config_mod = require("diffundo.config")
 local fakevim = require("spec.fakevim")
+local helpers = require("spec.helpers")
 local pane = require("diffundo.pane")
-local restore = require("diffundo.restore")
-local split = require("diffundo.split")
+
+local show = helpers.show
 
 local function history()
   return fakevim.history({ {}, { "a" }, { "a", "b" }, { "a", "b", "c" } })
-end
-
----@param vim table
----@param seq integer
-local function show(vim, seq)
-  split.open()
-  restore.within_source(function()
-    vim.cmd("silent undo " .. seq)
-    split.place(vim.api.nvim_buf_get_lines(0, 0, -1, false), seq)
-  end)
-end
-
----@param vim table
----@return integer
-local function undo_count(vim)
-  local count = 0
-  for _, command in ipairs(vim.commands) do
-    if command:match("^silent undo ") then
-      count = count + 1
-    end
-  end
-  return count
 end
 
 ---@param vim table
@@ -159,7 +138,7 @@ describe("pane.render", function()
 
     pane.render()
 
-    assert.are.equal(0, undo_count(vim))
+    assert.are.equal(0, vim:undo_count())
   end)
 end)
 
@@ -233,7 +212,7 @@ describe("pane.focus", function()
 
     pane.update_labels()
 
-    assert.are.equal(0, undo_count(vim))
+    assert.are.equal(0, vim:undo_count())
     assert.are.equal(1, calls)
     assert.are.equal(" +2 -0 lines ", config(vim).footer)
   end)

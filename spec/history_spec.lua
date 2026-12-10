@@ -25,6 +25,24 @@ local function cell_width(s)
   return width
 end
 
+---@param width integer
+---@param tree_w integer
+---@param seq_w integer
+---@return fun(tree: string, w: string, preview: string, seq: integer): string
+local function renderer(width, tree_w, seq_w)
+  local body = width - tree_w - 4 - seq_w
+  return function(tree, w, preview, seq)
+    local number = "#" .. seq
+    return tree
+      .. string.rep(" ", tree_w - cell_width(tree) + 1)
+      .. w
+      .. " "
+      .. preview
+      .. string.rep(" ", body - cell_width(preview) + 1 + seq_w - #number)
+      .. number
+  end
+end
+
 local vim
 
 before_each(function()
@@ -107,16 +125,6 @@ describe("history.preview_parts", function()
 end)
 
 describe("history.rows", function()
-  local function undos()
-    local count = 0
-    for _, command in ipairs(vim.commands) do
-      if command:match("^silent undo ") then
-        count = count + 1
-      end
-    end
-    return count
-  end
-
   it("walks the whole history newest first, ends at #0 and restores the live state", function()
     local rows = history.rows({})
 
@@ -129,7 +137,7 @@ describe("history.rows", function()
     local rows = history.rows({ limit = 1 })
 
     assert.are.same({ 3, 0 }, { rows[1].seq, rows[2].seq })
-    assert.are.equal(5, undos())
+    assert.are.equal(5, vim:undo_count())
   end)
 
   it("returns just #0 for an empty history", function()
@@ -172,7 +180,7 @@ describe("history.rows", function()
     })
     assert.are.equal(known[1], rows[2])
     assert.are.equal(1, rows[1].save)
-    assert.are.equal(3, undos())
+    assert.are.equal(3, vim:undo_count())
   end)
 
   it("refreshes the saves of the known rows", function()
@@ -693,35 +701,7 @@ describe("history.display with the us.txt tree", function()
     return fakevim.new(h)
   end
 
-  ---@param s string
-  ---@return integer
-  local function cells(s)
-    local total = 0
-    for i = 1, #s do
-      local b = s:byte(i)
-      if b < 0x80 or b >= 0xC0 then
-        total = total + 1
-      end
-    end
-    return total
-  end
-
-  ---@param tree string
-  ---@param w string
-  ---@param preview string
-  ---@param seq integer
-  ---@return string
-  local function rendered(tree, w, preview, seq)
-    local number = "#" .. seq
-    local body = width - tree_w - 4 - seq_w
-    return tree
-      .. string.rep(" ", tree_w - cells(tree) + 1)
-      .. w
-      .. " "
-      .. preview
-      .. string.rep(" ", body - cells(preview) + 1 + seq_w - #number)
-      .. number
-  end
+  local rendered = renderer(width, tree_w, seq_w)
 
   it("walks all 20 states newest first with the us.txt parents", function()
     build_fake():install()
@@ -781,7 +761,7 @@ describe("history.display with the us.txt tree", function()
 
     for i, line in ipairs(expected) do
       assert.are.equal(line, display.lines[i])
-      assert.are.equal(width, cells(display.lines[i]))
+      assert.are.equal(width, cell_width(display.lines[i]))
     end
     assert.are.equal(21, #display.lines)
     assert.matches("^│ +#0$", display.lines[21])
@@ -954,35 +934,7 @@ describe("history.display with sibling branches", function()
     return fakevim.new(h)
   end
 
-  ---@param s string
-  ---@return integer
-  local function cells(s)
-    local total = 0
-    for i = 1, #s do
-      local b = s:byte(i)
-      if b < 0x80 or b >= 0xC0 then
-        total = total + 1
-      end
-    end
-    return total
-  end
-
-  ---@param tree string
-  ---@param w string
-  ---@param preview string
-  ---@param seq integer
-  ---@return string
-  local function rendered(tree, w, preview, seq)
-    local number = "#" .. seq
-    local body = width - tree_w - 4 - seq_w
-    return tree
-      .. string.rep(" ", tree_w - cells(tree) + 1)
-      .. w
-      .. " "
-      .. preview
-      .. string.rep(" ", body - cells(preview) + 1 + seq_w - #number)
-      .. number
-  end
+  local rendered = renderer(width, tree_w, seq_w)
 
   it("renders the sidebar session with shared lanes and the current marker", function()
     build_fake():install()
@@ -1014,7 +966,7 @@ describe("history.display with sibling branches", function()
 
     for i, line in ipairs(expected) do
       assert.are.equal(line, display.lines[i])
-      assert.are.equal(width, cells(display.lines[i]))
+      assert.are.equal(width, cell_width(display.lines[i]))
     end
     assert.are.equal(21, #display.lines)
     assert.matches("^│ +#0$", display.lines[21])

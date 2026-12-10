@@ -271,42 +271,18 @@ end
 
 ---@param view diffundo.Row[]
 ---@param children integer[][]
----@return integer[]
-local function subtree_ends(view, children)
-  local last = {}
+---@return integer[], integer[]
+local function subtree_bounds(view, children)
+  local first, last = {}, {}
   for i = 1, #view do
-    local stop = i
-    local kids = children[i]
-    if kids then
-      for _, child in ipairs(kids) do
-        if last[child] > stop then
-          stop = last[child]
-        end
-      end
+    local lo, hi = i, i
+    for _, child in ipairs(children[i] or {}) do
+      lo = math.min(lo, first[child])
+      hi = math.max(hi, last[child])
     end
-    last[i] = stop
+    first[i], last[i] = lo, hi
   end
-  return last
-end
-
----@param view diffundo.Row[]
----@param children integer[][]
----@return integer[]
-local function subtree_starts(view, children)
-  local first = {}
-  for i = 1, #view do
-    local stop = i
-    local kids = children[i]
-    if kids then
-      for _, child in ipairs(kids) do
-        if first[child] < stop then
-          stop = first[child]
-        end
-      end
-    end
-    first[i] = stop
-  end
-  return first
+  return first, last
 end
 
 ---@param open table<integer, table<integer, boolean>>
@@ -434,8 +410,7 @@ local function topology_for(view)
   local children = children_for(view, seq_index)
   local trunk = trunk_of(view, seq_index)
   local lane = lane_for(view, seq_index, children, trunk)
-  local first = subtree_starts(view, children)
-  local last = subtree_ends(view, children)
+  local first, last = subtree_bounds(view, children)
   local arms = child_arms(view, children, trunk)
   local open = open_columns(lane, first, last, arms)
   return lane, open, heads_for(view, seq_index), junctions_for(view, lane, open, seq_index)
