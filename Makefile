@@ -1,4 +1,4 @@
-.PHONY: setup test lint type fix complexity ci e2e gen
+.PHONY: setup test lint type fix complexity treepeat ci e2e gen
 
 ROCKSPEC := vim-diffundo-dev-1.rockspec
 LUAROCKS := luarocks --tree lua_modules
@@ -35,6 +35,9 @@ type:
 
 complexity:
 	.github/scripts/check_complexity.sh
+
+treepeat:
+	treepeat detect .
 
 $(DENOPS_PATH):
 	git clone --depth 1 --branch $(DENOPS_VERSION) https://github.com/vim-denops/denops.vim $(DENOPS_PATH)

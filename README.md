@@ -103,7 +103,7 @@ See [doc/diffundo.txt](doc/diffundo.txt) for more information.
 
 # Development
 
-Requires `lua`, `luarocks`, `stylua`, `selene`, `ast-grep`, `lua-language-server`, and `jq` on `PATH`.
+Requires `lua`, `luarocks`, `stylua`, `selene`, `ast-grep`, `lua-language-server`, and `jq` on `PATH` (plus optional `treepeat` for `make treepeat`).
 
     make setup
     make ci
