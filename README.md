@@ -37,8 +37,8 @@ The `:Diffundo` command acts as 'diff wrapper' around the builtin `:earlier`, `:
 Subcommands that open a diff split:
 
 - `:Diffundo earlier <count>` - ...against an older state (see [:earlier](https://neovim.io/doc/user/undo/#%3Aearlier))
-- `:Diffundo later <count>` - ...against a newer state (see [:earlier](https://neovim.io/doc/user/undo/#%3Alater))
-- `:Diffundo undo <n>` - ...against a specific undo state (see [:undo {n}])
+- `:Diffundo later <count>` - ...against a newer state (see [:later](https://neovim.io/doc/user/undo/#%3Alater))
+- `:Diffundo undo <n>` - ...against a specific undo state (see [:undo {n}](https://neovim.io/doc/user/undo/#%3Aundo))
 - `:Diffundo search <pattern>` - ...against the next undo that introduced text that added `<pattern>`. Use `search!` to search undos that removed `<pattern>`.
 
 Other commands:
